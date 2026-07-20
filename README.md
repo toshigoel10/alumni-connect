@@ -1,1 +1,1 @@
-# alumni-connect
+# AlumniAssociationPlatform
