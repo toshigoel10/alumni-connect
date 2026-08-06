@@ -1,122 +1,104 @@
-const http = require('http');
-const fs = require('fs');
+const express = require('express');
 const path = require('path');
-const url = require('url');
+const mongoose = require('mongoose');
+const bcrypt = require('bcrypt');
+require('dotenv').config();
+
+const User = require('./models/User');
+const Alumni = require('./models/Alumni');
 
 const PORT = process.env.PORT || 3000;
-const ROOT = __dirname;
+const app = express();
+const Job = require('./models/Job');
 
-const users = [];
+// Parses incoming JSON request bodies automatically (replaces your old req.on('data', ...) code)
+app.use(express.json());
 
-function sendJson(res, statusCode, data) {
-  res.writeHead(statusCode, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(data));
-}
+// Serves every file in your project folder automatically (index.html, style.css, script.js, app/dashboard.html, etc.)
+app.use(express.static(__dirname));
 
-function sendFile(res, filePath, contentType) {
-  fs.readFile(filePath, (err, data) => {
-    if (err) {
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
-      res.end('Not found');
-      return;
+mongoose.connect(process.env.MONGO_URI)
+  .then(() => console.log('✅ Connected to MongoDB'))
+  .catch((err) => console.error('❌ MongoDB connection error:', err));
+
+// ---------- AUTH ROUTES ----------
+
+app.post('/api/register', async (req, res) => {
+  try {
+    const data = req.body;
+    const existingUser = await User.findOne({ email: data.email });
+    if (existingUser) {
+      return res.status(409).json({ success: false, message: 'User already exists' });
     }
-    res.writeHead(200, { 'Content-Type': contentType });
-    res.end(data);
-  });
-}
-
-const mimeTypes = {
-  '.html': 'text/html; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon'
-};
-
-const server = http.createServer((req, res) => {
-  const parsedUrl = url.parse(req.url, true);
-  const pathname = parsedUrl.pathname;
-
-  if (pathname === '/api/register' && req.method === 'POST') {
-    let body = '';
-    req.on('data', chunk => body += chunk);
-    req.on('end', () => {
-      try {
-        const data = JSON.parse(body);
-        const existingUser = users.find((u) => u.email === data.email);
-        if (existingUser) {
-          sendJson(res, 409, { success: false, message: 'User already exists' });
-          return;
-        }
-        const newUser = {
-          id: Date.now().toString(),
-          fullName: data.fullName || '',
-          email: data.email,
-          password: data.password || '',
-          batch: data.batch || ''
-        };
-        users.push(newUser);
-        sendJson(res, 201, { success: true, user: { id: newUser.id, fullName: newUser.fullName, email: newUser.email, batch: newUser.batch } });
-      } catch {
-        sendJson(res, 400, { success: false, message: 'Invalid JSON' });
-      }
+    const hashedPassword = await bcrypt.hash(data.password || '', 10);
+    const newUser = await User.create({
+      fullName: data.fullName || '',
+      email: data.email,
+      password: hashedPassword,
+      batch: data.batch || ''
     });
-    return;
-  }
-
-  if (pathname === '/api/login' && req.method === 'POST') {
-    let body = '';
-    req.on('data', chunk => body += chunk);
-    req.on('end', () => {
-      try {
-        const data = JSON.parse(body);
-        const user = users.find((u) => u.email === data.email && u.password === data.password);
-        if (!user) {
-          sendJson(res, 401, { success: false, message: 'Invalid credentials' });
-          return;
-        }
-        sendJson(res, 200, { success: true, user: { id: user.id, fullName: user.fullName, email: user.email, batch: user.batch } });
-      } catch {
-        sendJson(res, 400, { success: false, message: 'Invalid JSON' });
-      }
-    });
-    return;
-  }
-
-  if (pathname === '/api/me') {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.replace('Bearer ', '');
-    const user = users.find((u) => u.id === token);
-    if (!user) {
-      sendJson(res, 401, { success: false, message: 'Unauthorized' });
-      return;
-    }
-    sendJson(res, 200, { success: true, user: { id: user.id, fullName: user.fullName, email: user.email, batch: user.batch } });
-    return;
-  }
-
-  if (pathname === '/') {
-    sendFile(res, path.join(ROOT, 'index.html'), mimeTypes['.html']);
-    return;
-  }
-
-  const requestedPath = path.join(ROOT, pathname);
-  const isSafePath = requestedPath.startsWith(ROOT);
-  if (isSafePath && fs.existsSync(requestedPath) && fs.statSync(requestedPath).isFile()) {
-    const ext = path.extname(requestedPath).toLowerCase();
-    sendFile(res, requestedPath, mimeTypes[ext] || 'application/octet-stream');
-    return;
-  }
-
-  if (pathname !== '/favicon.ico') {
-    sendFile(res, path.join(ROOT, 'index.html'), mimeTypes['.html']);
+    res.status(201).json({ success: true, user: { id: newUser._id, fullName: newUser.fullName, email: newUser.email, batch: newUser.batch } });
+  } catch (err) {
+    res.status(400).json({ success: false, message: 'Invalid data' });
   }
 });
 
-server.listen(PORT, () => {
+app.post('/api/login', async (req, res) => {
+  try {
+    const data = req.body;
+    const user = await User.findOne({ email: data.email });
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    }
+    const passwordMatches = await bcrypt.compare(data.password || '', user.password);
+    if (!passwordMatches) {
+      return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    }
+    res.status(200).json({ success: true, user: { id: user._id, fullName: user.fullName, email: user.email, batch: user.batch } });
+  } catch (err) {
+    res.status(400).json({ success: false, message: 'Invalid data' });
+  }
+});
+
+app.get('/api/me', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.replace('Bearer ', '');
+  try {
+    const user = await User.findById(token);
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+    res.status(200).json({ success: true, user: { id: user._id, fullName: user.fullName, email: user.email, batch: user.batch } });
+  } catch {
+    res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+});
+
+// ---------- DATA ROUTES ----------
+
+app.get('/api/alumni', async (req, res) => {
+  try {
+    const alumniList = await Alumni.find({});
+    res.status(200).json({ success: true, alumni: alumniList });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to fetch alumni' });
+  }
+});
+app.get('/api/jobs', async (req, res) => {
+  try {
+    const jobsList = await Job.find({});
+    res.status(200).json({ success: true, jobs: jobsList });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to fetch jobs' });
+  }
+});
+
+// ---------- FALLBACK ----------
+// Any unmatched route that isn't an API call gets sent the homepage
+app.get(/^(?!\/api).*/, (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });

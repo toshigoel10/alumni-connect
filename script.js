@@ -196,6 +196,42 @@ function loadWithSkeleton(targetId, renderFn, { count = 6, delay = 400 } = {}) {
   }, delay);
 }
 
+/* ---------- AUTH GUARD (protects app/ pages) ---------- */
+function requireAuth() {
+  const authData = localStorage.getItem("alumniAuth");
+  if (!authData) {
+    window.location.href = "../login.html";
+    return null;
+  }
+  try {
+    return JSON.parse(authData);
+  } catch {
+    window.location.href = "../login.html";
+    return null;
+  }
+}
+
+function applyUserToSidebar(user) {
+  if (!user) return;
+  const initials = (user.fullName || "?")
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  document.querySelectorAll(".sidebar-user .avatar-circle").forEach((el) => (el.textContent = initials));
+  document.querySelectorAll(".sidebar-user .fw-semibold").forEach((el) => (el.textContent = user.fullName || "User"));
+  document.querySelectorAll(".sidebar-user p.small[style]").forEach((el) => {
+    if (user.batch) el.textContent = `Batch of ${user.batch}`;
+  });
+}
+
+function logout() {
+  localStorage.removeItem("alumniAuth");
+  window.location.href = "../login.html";
+}
+
 /* ---------- 7. FORM VALIDATION ----------
    Validates on blur (so people get feedback while filling the form,
    not just after a failed submit) and again on submit. Every invalid
@@ -435,15 +471,33 @@ function renderMentorCards(target, data) {
   initScrollReveal();
 }
 
-/* ---------- 10. JOBS PAGE FILTERS ---------- */
-function initJobsPage() {
+/* ---------- 10. JOBS PAGE FILTERS (fetches real data from /api/jobs) ---------- */
+async function initJobsPage() {
   const searchInput = document.getElementById("searchJobs");
   const typeSelect = document.getElementById("filterType");
   const locationSelect = document.getElementById("filterLocation");
   const jobsGrid = document.getElementById("jobsGrid");
   if (!jobsGrid) return;
 
-  const locations = [...new Set(SAMPLE_DATA.jobs.map((job) => job.location))].sort();
+  showGridLoading("jobsGrid", 4);
+
+  let JOBS_DATA = [];
+  try {
+    const res = await fetch("/api/jobs");
+    const data = await res.json();
+    JOBS_DATA = data.jobs || [];
+  } catch (err) {
+    jobsGrid.innerHTML = `
+      <div class="col-12">
+        <div class="card-soft p-5 text-center">
+          <h6 class="mb-2">Couldn't load jobs</h6>
+          <p class="text-soft mb-0">Please check your connection and try again.</p>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const locations = [...new Set(JOBS_DATA.map((job) => job.location))].sort();
   locations.forEach((location) => {
     const option = document.createElement("option");
     option.value = location;
@@ -456,7 +510,7 @@ function initJobsPage() {
     const typeValue = typeSelect?.value || "all";
     const locationValue = locationSelect?.value || "all";
 
-    const filtered = SAMPLE_DATA.jobs.filter((job) => {
+    const filtered = JOBS_DATA.filter((job) => {
       const matchesQuery = !query || [job.title, job.company, job.location, job.type, job.referrer].some((value) => value.toLowerCase().includes(query));
       const matchesType = typeValue === "all" || job.type === typeValue;
       const matchesLocation = locationValue === "all" || job.location === locationValue;
@@ -482,9 +536,7 @@ function initJobsPage() {
   [typeSelect, locationSelect].forEach((field) => field?.addEventListener("change", renderFilteredJobs));
 
   document.addEventListener("jobs:filters-reset", renderFilteredJobs);
-  // Initial load gets a brief skeleton state to match how this will
-  // behave once it's a real API call.
-  loadWithSkeleton("jobsGrid", renderFilteredJobs, { count: 4 });
+  renderFilteredJobs();
 }
 
 /* ---------- 11. INIT ON LOAD ---------- */
@@ -497,4 +549,10 @@ document.addEventListener("DOMContentLoaded", () => {
   initFormValidation("loginForm");
   initFormValidation("registerForm");
   markActiveLink(".nav-link, .side-link");
+
+  // Only runs on pages inside app/ that have a sidebar
+  if (document.querySelector(".app-sidebar")) {
+    const user = requireAuth();
+    applyUserToSidebar(user);
+  }
 });
