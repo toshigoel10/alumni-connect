@@ -25,7 +25,7 @@
                 <a href="mentorship.html" class="side-link"><i class="bi bi-stars"></i> Mentorship</a>
                 <a href="chatbot.html" class="side-link"><i class="bi bi-chat-dots"></i> AI Chatbot</a>
                 <hr class="side-divider">
-                <a href="../index.html" class="side-link"><i class="bi bi-box-arrow-right"></i> Logout</a>
+                <a href="#" class="side-link" onclick="logout(); return false;"><i class="bi bi-box-arrow-right"></i> Logout</a>
             </nav>
             <div class="sidebar-user">
                 <div class="avatar-circle">TG</div>
@@ -86,66 +86,83 @@
     <script>
         // Directory-specific search/filter logic. Reuses renderAlumniCards()
         // and SAMPLE_DATA.alumni that already live in script.js.
-        document.addEventListener("DOMContentLoaded", () => {
-            const searchInput = document.getElementById("searchAlumni");
-            const batchSelect = document.getElementById("filterBatch");
-            const tagSelect = document.getElementById("filterTag");
-            const countLabel = document.getElementById("directoryCount");
+        let ALUMNI_DATA = [];
 
-            const batches = [...new Set(SAMPLE_DATA.alumni.map(a => a.grad))].sort();
-            batches.forEach(year => {
-                const opt = document.createElement("option");
-                opt.value = year; opt.textContent = `Batch of ${year}`;
-                batchSelect.appendChild(opt);
-            });
+document.addEventListener("DOMContentLoaded", async () => {
+  const searchInput = document.getElementById("searchAlumni");
+  const batchSelect = document.getElementById("filterBatch");
+  const tagSelect = document.getElementById("filterTag");
+  const countLabel = document.getElementById("directoryCount");
 
-            const tags = [...new Set(SAMPLE_DATA.alumni.flatMap(a => a.tags))].sort();
-            tags.forEach(tag => {
-                const opt = document.createElement("option");
-                opt.value = tag; opt.textContent = tag;
-                tagSelect.appendChild(opt);
-            });
+  showGridLoading("alumniGrid", 6);
 
-            function applyFilters() {
-                const query = searchInput.value.trim().toLowerCase();
-                const batch = batchSelect.value;
-                const tag = tagSelect.value;
+  try {
+    const res = await fetch("/api/alumni");
+    const data = await res.json();
+    ALUMNI_DATA = data.alumni || [];
+  } catch (err) {
+    document.getElementById("alumniGrid").innerHTML = `
+      <div class="col-12">
+        <div class="card-soft p-5 text-center">
+          <h6 class="mb-2">Couldn't load alumni</h6>
+          <p class="text-soft mb-0">Please check your connection and try again.</p>
+        </div>
+      </div>`;
+    return;
+  }
 
-                const filtered = SAMPLE_DATA.alumni.filter(a => {
-                    const matchesQuery = !query || [a.name, a.company, a.role, ...a.tags].some(v => v.toLowerCase().includes(query));
-                    const matchesBatch = batch === "all" || a.grad === batch;
-                    const matchesTag = tag === "all" || a.tags.includes(tag);
-                    return matchesQuery && matchesBatch && matchesTag;
-                });
+  const batches = [...new Set(ALUMNI_DATA.map(a => a.grad))].sort();
+  batches.forEach(year => {
+    const opt = document.createElement("option");
+    opt.value = year; opt.textContent = `Batch of ${year}`;
+    batchSelect.appendChild(opt);
+  });
 
-                countLabel.textContent = `${filtered.length} alumni found`;
+  const tags = [...new Set(ALUMNI_DATA.flatMap(a => a.tags))].sort();
+  tags.forEach(tag => {
+    const opt = document.createElement("option");
+    opt.value = tag; opt.textContent = tag;
+    tagSelect.appendChild(opt);
+  });
 
-                if (!filtered.length) {
-                    document.getElementById("alumniGrid").innerHTML = `
-                        <div class="col-12">
-                            <div class="card-soft p-5 text-center">
-                                <h6 class="mb-2">No alumni match your search</h6>
-                                <p class="text-soft mb-0">Try a different name, company, or interest.</p>
-                            </div>
-                        </div>`;
-                    return;
-                }
-                renderAlumniCards("alumniGrid", filtered);
-            }
+  function applyFilters() {
+    const query = searchInput.value.trim().toLowerCase();
+    const batch = batchSelect.value;
+    const tag = tagSelect.value;
 
-            const debouncedApply = debounce(applyFilters, 200);
-            searchInput.addEventListener("input", debouncedApply);
-            [batchSelect, tagSelect].forEach(el => el.addEventListener("change", applyFilters));
+    const filtered = ALUMNI_DATA.filter(a => {
+      const matchesQuery = !query || [a.name, a.company, a.role, ...a.tags].some(v => v.toLowerCase().includes(query));
+      const matchesBatch = batch === "all" || a.grad === batch;
+      const matchesTag = tag === "all" || a.tags.includes(tag);
+      return matchesQuery && matchesBatch && matchesTag;
+    });
 
-            document.getElementById("resetDirectoryFilters").addEventListener("click", () => {
-                searchInput.value = ""; batchSelect.value = "all"; tagSelect.value = "all";
-                applyFilters();
-            });
+    countLabel.textContent = `${filtered.length} alumni found`;
 
-            // Initial load shows a brief skeleton state (same UX pattern
-            // this will use once it's a real backend call in Phase 4).
-            loadWithSkeleton("alumniGrid", applyFilters, { count: 6 });
-        });
+    if (!filtered.length) {
+      document.getElementById("alumniGrid").innerHTML = `
+        <div class="col-12">
+          <div class="card-soft p-5 text-center">
+            <h6 class="mb-2">No alumni match your search</h6>
+            <p class="text-soft mb-0">Try a different name, company, or interest.</p>
+          </div>
+        </div>`;
+      return;
+    }
+    renderAlumniCards("alumniGrid", filtered);
+  }
+
+  const debouncedApply = debounce(applyFilters, 200);
+  searchInput.addEventListener("input", debouncedApply);
+  [batchSelect, tagSelect].forEach(el => el.addEventListener("change", applyFilters));
+
+  document.getElementById("resetDirectoryFilters").addEventListener("click", () => {
+    searchInput.value = ""; batchSelect.value = "all"; tagSelect.value = "all";
+    applyFilters();
+  });
+
+  applyFilters();
+});
     </script>
 </body>
 </html>
