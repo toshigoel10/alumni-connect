@@ -335,7 +335,14 @@ function initFormValidation(formId) {
 function appendChatBubble(container, text, sender) {
   const bubble = document.createElement("div");
   bubble.className = `chat-bubble ${sender}`;
-  bubble.textContent = text;
+  // Convert **bold** markdown to real <strong> tags; text is otherwise
+  // treated as plain text via escaping before the swap, so no other HTML executes.
+  const escaped = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  const withBold = escaped.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  bubble.innerHTML = withBold;
   container.appendChild(bubble);
   container.scrollTop = container.scrollHeight;
   return bubble;
@@ -370,13 +377,26 @@ function initChatbot() {
     window_.appendChild(typing);
     window_.scrollTop = window_.scrollHeight;
 
-    setTimeout(() => {
-      typing.remove();
-      appendChatBubble(window_, getBotReply(text), "bot");
-      input.disabled = false;
-      if (sendBtn) sendBtn.disabled = false;
-      input.focus();
-    }, 850);
+    fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text })
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        typing.remove();
+        const reply = data.success ? data.reply : "Sorry, something went wrong. Please try again.";
+        appendChatBubble(window_, reply, "bot");
+      })
+      .catch(() => {
+        typing.remove();
+        appendChatBubble(window_, "Sorry, I couldn't connect right now. Please try again.", "bot");
+      })
+      .finally(() => {
+        input.disabled = false;
+        if (sendBtn) sendBtn.disabled = false;
+        input.focus();
+      });
   });
 
   document.querySelectorAll(".chat-suggestions button").forEach((btn) => {

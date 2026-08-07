@@ -153,6 +153,38 @@ app.get('/api/announcements', async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch announcements' });
   }
 });
+app.post('/api/chat', async (req, res) => {
+  try {
+    const userMessage = req.body.message || '';
+    if (!userMessage.trim()) {
+      return res.status(400).json({ success: false, message: 'Message is required' });
+    }
+
+    const systemContext = `You are a helpful assistant for Alumni Connect, a platform that helps alumni network, find mentors, discover job opportunities, and attend events. Keep answers concise and friendly. Only answer questions related to mentors, jobs, events, alumni networking, or the platform itself. If asked something unrelated, politely redirect.`;
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            { role: 'user', parts: [{ text: `${systemContext}\n\nUser: ${userMessage}` }] }
+          ]
+        })
+      }
+    );
+
+    const data = await response.json();
+   
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Sorry, I couldn't come up with a response right now.";
+
+    res.status(200).json({ success: true, reply });
+  } catch (err) {
+    console.error('Chat error:', err);
+    res.status(500).json({ success: false, message: 'Failed to get response from AI' });
+  }
+});
 // ---------- FALLBACK ----------
 // Any unmatched route that isn't an API call gets sent the homepage
 app.get(/^(?!\/api).*/, (req, res) => {
