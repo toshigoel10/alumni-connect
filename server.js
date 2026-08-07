@@ -74,6 +74,40 @@ app.get('/api/me', async (req, res) => {
   }
 });
 
+app.get('/api/users/:id', async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id).select('-password');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    res.status(200).json({ success: true, user });
+  } catch {
+    res.status(400).json({ success: false, message: 'Invalid user id' });
+  }
+});
+
+app.put('/api/users/:id', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.replace('Bearer ', '');
+  if (token !== req.params.id) {
+    return res.status(403).json({ success: false, message: 'Not allowed to edit this profile' });
+  }
+  try {
+    const { fullName, batch, bio, skills } = req.body;
+    const updated = await User.findByIdAndUpdate(
+      req.params.id,
+      { fullName, batch, bio, skills },
+      { new: true, runValidators: true }
+    ).select('-password');
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    res.status(200).json({ success: true, user: updated });
+  } catch {
+    res.status(400).json({ success: false, message: 'Invalid data' });
+  }
+});
+
 // ---------- DATA ROUTES ----------
 
 app.get('/api/alumni', async (req, res) => {
