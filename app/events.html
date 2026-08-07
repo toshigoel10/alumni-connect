@@ -77,50 +77,70 @@
     <script src="../assets/js/data.js"></script>
     <script src="../assets/js/script.js"></script>
     <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const searchInput = document.getElementById("searchEvents");
-            const tagSelect = document.getElementById("filterEventTag");
+       let EVENTS_DATA = [];
 
-            const tags = [...new Set(SAMPLE_DATA.events.map(e => e.tag))].sort();
-            tags.forEach(tag => {
-                const opt = document.createElement("option");
-                opt.value = tag; opt.textContent = tag;
-                tagSelect.appendChild(opt);
-            });
+document.addEventListener("DOMContentLoaded", async () => {
+    const searchInput = document.getElementById("searchEvents");
+    const tagSelect = document.getElementById("filterEventTag");
+    const eventsGrid = document.getElementById("eventsGrid");
 
-            function applyFilters() {
-                const query = searchInput.value.trim().toLowerCase();
-                const tag = tagSelect.value;
-                const filtered = SAMPLE_DATA.events.filter(ev => {
-                    const matchesQuery = !query || [ev.title, ev.mode, ev.tag].some(v => v.toLowerCase().includes(query));
-                    const matchesTag = tag === "all" || ev.tag === tag;
-                    return matchesQuery && matchesTag;
-                });
+    showGridLoading("eventsGrid", 6);
 
-                if (!filtered.length) {
-                    document.getElementById("eventsGrid").innerHTML = `
-                        <div class="col-12">
-                            <div class="card-soft p-5 text-center">
-                                <h6 class="mb-2">No events match your search</h6>
-                                <p class="text-soft mb-0">Try a different keyword or category.</p>
-                            </div>
-                        </div>`;
-                    return;
-                }
-                renderEventCards("eventsGrid", filtered);
-            }
+    try {
+        const res = await fetch("/api/events");
+        const data = await res.json();
+        EVENTS_DATA = data.events || [];
+    } catch (err) {
+        eventsGrid.innerHTML = `
+            <div class="col-12">
+                <div class="card-soft p-5 text-center">
+                    <h6 class="mb-2">Couldn't load events</h6>
+                    <p class="text-soft mb-0">Please check your connection and try again.</p>
+                </div>
+            </div>`;
+        return;
+    }
 
-            const debouncedApply = debounce(applyFilters, 200);
-            searchInput.addEventListener("input", debouncedApply);
-            tagSelect.addEventListener("change", applyFilters);
+    const tags = [...new Set(EVENTS_DATA.map(e => e.tag))].sort();
+    tags.forEach(tag => {
+        const opt = document.createElement("option");
+        opt.value = tag; opt.textContent = tag;
+        tagSelect.appendChild(opt);
+    });
 
-            document.getElementById("resetEventFilters").addEventListener("click", () => {
-                searchInput.value = ""; tagSelect.value = "all";
-                applyFilters();
-            });
-
-            loadWithSkeleton("eventsGrid", applyFilters, { count: 6 });
+    function applyFilters() {
+        const query = searchInput.value.trim().toLowerCase();
+        const tag = tagSelect.value;
+        const filtered = EVENTS_DATA.filter(ev => {
+            const matchesQuery = !query || [ev.title, ev.mode, ev.tag].some(v => v.toLowerCase().includes(query));
+            const matchesTag = tag === "all" || ev.tag === tag;
+            return matchesQuery && matchesTag;
         });
+
+        if (!filtered.length) {
+            eventsGrid.innerHTML = `
+                <div class="col-12">
+                    <div class="card-soft p-5 text-center">
+                        <h6 class="mb-2">No events match your search</h6>
+                        <p class="text-soft mb-0">Try a different keyword or category.</p>
+                    </div>
+                </div>`;
+            return;
+        }
+        renderEventCards("eventsGrid", filtered);
+    }
+
+    const debouncedApply = debounce(applyFilters, 200);
+    searchInput.addEventListener("input", debouncedApply);
+    tagSelect.addEventListener("change", applyFilters);
+
+    document.getElementById("resetEventFilters").addEventListener("click", () => {
+        searchInput.value = ""; tagSelect.value = "all";
+        applyFilters();
+    });
+
+    applyFilters();
+});
     </script>
 </body>
 </html>
