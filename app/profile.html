@@ -132,7 +132,7 @@
 
         try {
             const res = await fetch(`/api/users/${auth.id}`, {
-                headers: { Authorization: `Bearer ${auth.id}` }
+               Authorization: `Bearer ${localStorage.getItem("alumniToken")}`
             });
             const data = await res.json();
             if (!data.success) return;

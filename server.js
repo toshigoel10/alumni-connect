@@ -6,6 +6,8 @@ require('dotenv').config();
 
 const User = require('./models/User');
 const Alumni = require('./models/Alumni');
+const jwt = require('jsonwebtoken');
+const verifyToken = require('./middleware/auth');
 
 const PORT = process.env.PORT || 3000;
 const app = express();
@@ -37,7 +39,8 @@ app.post('/api/register', async (req, res) => {
       password: hashedPassword,
       batch: data.batch || ''
     });
-    res.status(201).json({ success: true, user: { id: newUser._id, fullName: newUser.fullName, email: newUser.email, batch: newUser.batch } });
+    const token = jwt.sign({ id: newUser._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    res.status(201).json({ success: true, token, user: { id: newUser._id, fullName: newUser.fullName, email: newUser.email, batch: newUser.batch } });
   } catch (err) {
     res.status(400).json({ success: false, message: 'Invalid data' });
   }
@@ -54,27 +57,24 @@ app.post('/api/login', async (req, res) => {
     if (!passwordMatches) {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
-    res.status(200).json({ success: true, user: { id: user._id, fullName: user.fullName, email: user.email, batch: user.batch } });
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    res.status(200).json({ success: true, token, user: { id: user._id, fullName: user.fullName, email: user.email, batch: user.batch } });
   } catch (err) {
     res.status(400).json({ success: false, message: 'Invalid data' });
   }
 });
 
-app.get('/api/me', async (req, res) => {
-  const authHeader = req.headers.authorization || '';
-  const token = authHeader.replace('Bearer ', '');
+app.get('/api/me', verifyToken, async (req, res) => {
   try {
-    const user = await User.findById(token);
-    if (!user) {
-      return res.status(401).json({ success: false, message: 'Unauthorized' });
-    }
-    res.status(200).json({ success: true, user: { id: user._id, fullName: user.fullName, email: user.email, batch: user.batch } });
+    const user = await User.findById(req.userId).select('-password');
+    if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+    res.status(200).json({ success: true, user });
   } catch {
     res.status(401).json({ success: false, message: 'Unauthorized' });
   }
 });
 
-app.get('/api/users/:id', async (req, res) => {
+app.get('/api/users/:id', verifyToken, async (req, res) => {
   try {
     const user = await User.findById(req.params.id).select('-password');
     if (!user) {
@@ -86,10 +86,8 @@ app.get('/api/users/:id', async (req, res) => {
   }
 });
 
-app.put('/api/users/:id', async (req, res) => {
-  const authHeader = req.headers.authorization || '';
-  const token = authHeader.replace('Bearer ', '');
-  if (token !== req.params.id) {
+app.put('/api/users/:id', verifyToken, async (req, res) => {
+  if (req.userId !== req.params.id) {
     return res.status(403).json({ success: false, message: 'Not allowed to edit this profile' });
   }
   try {
@@ -107,7 +105,6 @@ app.put('/api/users/:id', async (req, res) => {
     res.status(400).json({ success: false, message: 'Invalid data' });
   }
 });
-
 // ---------- DATA ROUTES ----------
 
 app.get('/api/alumni', async (req, res) => {

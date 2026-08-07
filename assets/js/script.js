@@ -229,6 +229,7 @@ function applyUserToSidebar(user) {
 
 function logout() {
   localStorage.removeItem("alumniAuth");
+  localStorage.removeItem("alumniToken");
   window.location.href = "../login.html";
 }
 
@@ -320,6 +321,7 @@ function initFormValidation(formId) {
         feedback.className = "form-feedback text-success mt-3 fw-semibold";
       }
       localStorage.setItem("alumniAuth", JSON.stringify(data.user));
+      localStorage.setItem("alumniToken", data.token);
       setTimeout(() => { window.location.href = "app/dashboard.html"; }, 900);
     } catch (error) {
       if (feedback) {
