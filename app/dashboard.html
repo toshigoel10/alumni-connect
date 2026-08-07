@@ -140,57 +140,78 @@
                 if (box) { box.setAttribute("aria-busy", "true"); box.innerHTML = rowSkeleton(); }
             });
 
-            setTimeout(renderDashboardWidgets, 400);
+            renderDashboardWidgets();
         });
 
         function renderDashboardWidgets() {
-            const eventsBox = document.getElementById("dashEvents");
-            eventsBox.innerHTML = SAMPLE_DATA.events.slice(0, 3).map(ev => `
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <div class="icon-tile"><i class="bi bi-calendar3"></i></div>
+            async function renderDashboardWidgets() {
+    const eventsBox = document.getElementById("dashEvents");
+    const jobsBox = document.getElementById("dashJobs");
+    const mentorsBox = document.getElementById("dashMentors");
+    const announceBox = document.getElementById("dashAnnouncements");
+
+    try {
+        const [eventsRes, jobsRes, mentorsRes, announceRes] = await Promise.all([
+            fetch("/api/events"),
+            fetch("/api/jobs"),
+            fetch("/api/mentors"),
+            fetch("/api/announcements")
+        ]);
+        const eventsData = await eventsRes.json();
+        const jobsData = await jobsRes.json();
+        const mentorsData = await mentorsRes.json();
+        const announceData = await announceRes.json();
+
+        eventsBox.innerHTML = (eventsData.events || []).slice(0, 3).map(ev => `
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="icon-tile"><i class="bi bi-calendar3"></i></div>
+                <div>
+                    <p class="mb-0 fw-semibold small">${ev.title}</p>
+                    <p class="mb-0 text-soft small">${ev.date} · ${ev.mode}</p>
+                </div>
+            </div>`).join("");
+
+        jobsBox.innerHTML = (jobsData.jobs || []).slice(0, 3).map(j => `
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="icon-tile"><i class="bi bi-briefcase"></i></div>
+                <div>
+                    <p class="mb-0 fw-semibold small">${j.title} · ${j.company}</p>
+                    <p class="mb-0 text-soft small">${j.location} · ${j.type}</p>
+                </div>
+            </div>`).join("");
+
+        mentorsBox.innerHTML = (mentorsData.mentors || []).slice(0, 2).map(m => `
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="avatar-circle">${m.initials}</div>
                     <div>
-                        <p class="mb-0 fw-semibold small">${ev.title}</p>
-                        <p class="mb-0 text-soft small">${ev.date} · ${ev.mode}</p>
+                        <p class="mb-0 fw-semibold small">${m.name}</p>
+                        <p class="mb-0 text-soft small">${m.role}</p>
                     </div>
-                </div>`).join("");
+                </div>
+                <span class="match-score">${m.match}%</span>
+            </div>`).join("");
 
-            const jobsBox = document.getElementById("dashJobs");
-            jobsBox.innerHTML = SAMPLE_DATA.jobs.slice(0, 3).map(j => `
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <div class="icon-tile"><i class="bi bi-briefcase"></i></div>
-                    <div>
-                        <p class="mb-0 fw-semibold small">${j.title} · ${j.company}</p>
-                        <p class="mb-0 text-soft small">${j.location} · ${j.type}</p>
-                    </div>
-                </div>`).join("");
+        announceBox.innerHTML = (announceData.announcements || []).map(a => `
+            <div class="d-flex align-items-start gap-3 mb-3">
+                <i class="bi bi-megaphone text-blue mt-1"></i>
+                <div>
+                    <p class="mb-0 fw-semibold small">${a.title}</p>
+                    <p class="mb-0 text-soft small">${a.date}</p>
+                </div>
+            </div>`).join("");
+    } catch (err) {
+        [eventsBox, jobsBox, mentorsBox, announceBox].forEach(box => {
+            box.innerHTML = `<p class="text-soft small mb-0">Couldn't load data.</p>`;
+        });
+    }
 
-            const mentorsBox = document.getElementById("dashMentors");
-            mentorsBox.innerHTML = SAMPLE_DATA.mentors.slice(0, 2).map(m => `
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="avatar-circle">${m.initials}</div>
-                        <div>
-                            <p class="mb-0 fw-semibold small">${m.name}</p>
-                            <p class="mb-0 text-soft small">${m.role}</p>
-                        </div>
-                    </div>
-                    <span class="match-score">${m.match}%</span>
-                </div>`).join("");
-
-            const announceBox = document.getElementById("dashAnnouncements");
-            announceBox.innerHTML = SAMPLE_DATA.announcements.map(a => `
-                <div class="d-flex align-items-start gap-3 mb-3">
-                    <i class="bi bi-megaphone text-blue mt-1"></i>
-                    <div>
-                        <p class="mb-0 fw-semibold small">${a.title}</p>
-                        <p class="mb-0 text-soft small">${a.date}</p>
-                    </div>
-                </div>`).join("");
-
-            ["dashEvents", "dashJobs", "dashMentors", "dashAnnouncements"].forEach(id => {
-                document.getElementById(id)?.setAttribute("aria-busy", "false");
-            });
+    ["dashEvents", "dashJobs", "dashMentors", "dashAnnouncements"].forEach(id => {
+        document.getElementById(id)?.setAttribute("aria-busy", "false");
+    });
+}
         }
+           
     </script>
 </body>
 </html>
