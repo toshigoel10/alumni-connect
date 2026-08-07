@@ -131,9 +131,24 @@
     <script src="../assets/js/data.js"></script>
     <script src="../assets/js/script.js"></script>
     <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            loadWithSkeleton("mentorsGrid", () => renderMentorCards("mentorsGrid", SAMPLE_DATA.mentors), { count: 4 });
-        });
+       document.addEventListener("DOMContentLoaded", async () => {
+    const mentorsGrid = document.getElementById("mentorsGrid");
+    showGridLoading("mentorsGrid", 4);
+
+    try {
+        const res = await fetch("/api/mentors");
+        const data = await res.json();
+        renderMentorCards("mentorsGrid", data.mentors || []);
+    } catch (err) {
+        mentorsGrid.innerHTML = `
+            <div class="col-12">
+                <div class="card-soft p-5 text-center">
+                    <h6 class="mb-2">Couldn't load mentors</h6>
+                    <p class="text-soft mb-0">Please check your connection and try again.</p>
+                </div>
+            </div>`;
+    }
+});
     </script>
 </body>
 </html>
