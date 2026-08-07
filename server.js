@@ -10,7 +10,9 @@ const Alumni = require('./models/Alumni');
 const PORT = process.env.PORT || 3000;
 const app = express();
 const Job = require('./models/Job');
-
+const Event = require('./models/Event');
+const Mentor = require('./models/Mentor');
+const Announcement = require('./models/Announcement');
 // Parses incoming JSON request bodies automatically (replaces your old req.on('data', ...) code)
 app.use(express.json());
 
@@ -126,7 +128,31 @@ app.get('/api/jobs', async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch jobs' });
   }
 });
+app.get('/api/events', async (req, res) => {
+  try {
+    const eventsList = await Event.find({});
+    res.status(200).json({ success: true, events: eventsList });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to fetch events' });
+  }
+});
+app.get('/api/mentors', async (req, res) => {
+  try {
+    const mentorsList = await Mentor.find({});
+    res.status(200).json({ success: true, mentors: mentorsList });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to fetch mentors' });
+  }
+});
 
+app.get('/api/announcements', async (req, res) => {
+  try {
+    const announcementsList = await Announcement.find({});
+    res.status(200).json({ success: true, announcements: announcementsList });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to fetch announcements' });
+  }
+});
 // ---------- FALLBACK ----------
 // Any unmatched route that isn't an API call gets sent the homepage
 app.get(/^(?!\/api).*/, (req, res) => {
