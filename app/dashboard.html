@@ -69,7 +69,7 @@
                 <!-- Stats -->
                 <div class="row g-4 mb-4">
                     <div class="col-6 col-lg-3 reveal">
-                        <div class="card-soft p-4 stat-block"><div class="num">0</div><div class="label">Connections</div></div>
+                        <div class="card-soft p-4 stat-block"><div class="num" id="statConnections">0</div><div class="label">Connections</div></div>
                     </div>
                     <div class="col-6 col-lg-3 reveal">
                         <div class="card-soft p-4 stat-block"><div class="num" id="statEventsAttended">0</div><div class="label">Events Attended</div></div>
@@ -78,7 +78,7 @@
                         <div class="card-soft p-4 stat-block"><div class="num" id="statMentorships">0</div><div class="label">Mentorships</div></div>
                     </div>
                     <div class="col-6 col-lg-3 reveal">
-                        <div class="card-soft p-4 stat-block"><div class="num">0</div><div class="label">Job Matches</div></div>
+                        <div class="card-soft p-4 stat-block"><div class="num" id="statJobMatches">0</div><div class="label">Job Matches</div></div>
                     </div>
                 </div>
 
@@ -251,6 +251,22 @@
                 const mentorData = await mentorRes.json();
                 if (mentorData.success) {
                     document.getElementById("statMentorships").textContent = mentorData.count;
+                }
+            } catch {}
+
+            try {
+                const connRes = await fetch(`/api/users/${user.id}/connections`);
+                const connData = await connRes.json();
+                if (connData.success) {
+                    document.getElementById("statConnections").textContent = connData.count;
+                }
+            } catch {}
+
+            try {
+                const jobRes = await fetch(`/api/users/${user.id}/job-matches`);
+                const jobData = await jobRes.json();
+                if (jobData.success) {
+                    document.getElementById("statJobMatches").textContent = jobData.count;
                 }
             } catch {}
         }

@@ -194,6 +194,57 @@ app.get('/api/users/:id/mentorships', async (req, res) => {
     res.status(400).json({ success: false, message: 'Could not fetch mentorships' });
   }
 });
+app.post('/api/alumni/:id/connect', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const userId = authHeader.replace('Bearer ', '');
+  try {
+    const alumnus = await Alumni.findById(req.params.id);
+    if (!alumnus) return res.status(404).json({ success: false, message: 'Alumni not found' });
+
+    if (!alumnus.connectedBy.includes(userId)) {
+      alumnus.connectedBy.push(userId);
+      await alumnus.save();
+    }
+    res.status(200).json({ success: true, connected: true });
+  } catch {
+    res.status(400).json({ success: false, message: 'Could not connect' });
+  }
+});
+
+app.get('/api/users/:id/connections', async (req, res) => {
+  try {
+    const count = await Alumni.countDocuments({ connectedBy: req.params.id });
+    res.status(200).json({ success: true, count });
+  } catch {
+    res.status(400).json({ success: false, message: 'Could not fetch connections' });
+  }
+});
+
+app.post('/api/jobs/:id/apply', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const userId = authHeader.replace('Bearer ', '');
+  try {
+    const job = await Job.findById(req.params.id);
+    if (!job) return res.status(404).json({ success: false, message: 'Job not found' });
+
+    if (!job.appliedBy.includes(userId)) {
+      job.appliedBy.push(userId);
+      await job.save();
+    }
+    res.status(200).json({ success: true, applied: true });
+  } catch {
+    res.status(400).json({ success: false, message: 'Could not apply' });
+  }
+});
+
+app.get('/api/users/:id/job-matches', async (req, res) => {
+  try {
+    const count = await Job.countDocuments({ appliedBy: req.params.id });
+    res.status(200).json({ success: true, count });
+  } catch {
+    res.status(400).json({ success: false, message: 'Could not fetch job matches' });
+  }
+});
 
 app.get('/api/announcements', async (req, res) => {
   try {

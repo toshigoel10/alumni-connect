@@ -391,7 +391,11 @@ function initChatbot() {
 function renderAlumniCards(target, data) {
   const el = document.getElementById(target);
   if (!el) return;
-  el.innerHTML = data.map((a) => `
+  const auth = JSON.parse(localStorage.getItem("alumniAuth") || "null");
+
+  el.innerHTML = data.map((a) => {
+    const isConnected = auth && (a.connectedBy || []).includes(auth.id);
+    return `
     <div class="col-md-6 col-lg-4 reveal">
       <div class="card-soft p-4 h-100">
         <div class="d-flex align-items-center gap-3 mb-3">
@@ -403,10 +407,41 @@ function renderAlumniCards(target, data) {
         </div>
         <p class="mb-1 fw-semibold small">${a.role}</p>
         <p class="mb-3 text-soft small"><i class="bi bi-building me-1" aria-hidden="true"></i>${a.company} &nbsp; <i class="bi bi-geo-alt ms-1 me-1" aria-hidden="true"></i>${a.location}</p>
-        <div class="mb-3">${a.tags.map((t) => `<span class="tag-pill me-1">${t}</span>`).join("")}</div>
-        <button class="btn btn-outline-brand btn-sm w-100">Connect with ${a.name}</button>
+        <div class="mb-3">${(a.tags || []).map((t) => `<span class="tag-pill me-1">${t}</span>`).join("")}</div>
+        <button class="btn ${isConnected ? "btn-brand" : "btn-outline-brand"} btn-sm w-100 connect-btn" data-alumni-id="${a._id}" ${isConnected ? "disabled" : ""}>
+          ${isConnected ? "Connected ✓" : `Connect with ${a.name}`}
+        </button>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
+
+  el.querySelectorAll(".connect-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const auth = JSON.parse(localStorage.getItem("alumniAuth") || "null");
+      if (!auth) return;
+      btn.disabled = true;
+      btn.textContent = "Connecting...";
+      try {
+        const res = await fetch(`/api/alumni/${btn.dataset.alumniId}/connect`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${auth.id}` }
+        });
+        const result = await res.json();
+        if (result.success) {
+          btn.textContent = "Connected ✓";
+          btn.classList.remove("btn-outline-brand");
+          btn.classList.add("btn-brand");
+        } else {
+          btn.disabled = false;
+          btn.textContent = "Try again";
+        }
+      } catch {
+        btn.disabled = false;
+        btn.textContent = "Try again";
+      }
+    });
+  });
+
   initScrollReveal();
 }
 
@@ -464,7 +499,11 @@ function renderEventCards(target, data) {
 function renderJobCards(target, data) {
   const el = document.getElementById(target);
   if (!el) return;
-  el.innerHTML = data.map((j) => `
+  const auth = JSON.parse(localStorage.getItem("alumniAuth") || "null");
+
+  el.innerHTML = data.map((j) => {
+    const isApplied = auth && (j.appliedBy || []).includes(auth.id);
+    return `
     <div class="col-12 reveal">
       <div class="card-soft p-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
@@ -476,9 +515,40 @@ function renderJobCards(target, data) {
             <span class="text-soft small ms-2">Referred by ${j.referrer} · ${j.posted}</span>
           </div>
         </div>
-        <button class="btn btn-outline-brand btn-sm">Apply to ${j.title}</button>
+        <button class="btn ${isApplied ? "btn-brand" : "btn-outline-brand"} btn-sm apply-btn" data-job-id="${j._id}" ${isApplied ? "disabled" : ""}>
+          ${isApplied ? "Applied ✓" : `Apply to ${j.title}`}
+        </button>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
+
+  el.querySelectorAll(".apply-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const auth = JSON.parse(localStorage.getItem("alumniAuth") || "null");
+      if (!auth) return;
+      btn.disabled = true;
+      btn.textContent = "Applying...";
+      try {
+        const res = await fetch(`/api/jobs/${btn.dataset.jobId}/apply`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${auth.id}` }
+        });
+        const result = await res.json();
+        if (result.success) {
+          btn.textContent = "Applied ✓";
+          btn.classList.remove("btn-outline-brand");
+          btn.classList.add("btn-brand");
+        } else {
+          btn.disabled = false;
+          btn.textContent = "Try again";
+        }
+      } catch {
+        btn.disabled = false;
+        btn.textContent = "Try again";
+      }
+    });
+  });
+
   initScrollReveal();
 }
 
