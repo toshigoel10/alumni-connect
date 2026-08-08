@@ -52,7 +52,6 @@ function drawNetworkField(containerId, nodeCount = 26) {
 
   let lines = "";
   points.forEach((p, i) => {
-    // connect each point to its 2 nearest neighbours for an organic web
     const distances = points
       .map((q, j) => ({ j, d: Math.hypot(p.x - q.x, p.y - q.y) }))
       .filter((o) => o.j !== i)
@@ -73,10 +72,7 @@ function drawNetworkField(containerId, nodeCount = 26) {
   el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">${lines}${nodes}</svg>`;
 }
 
-/* ---------- 4. SIDEBAR TOGGLE (app shell pages) ----------
-   Handles open/close, keeps aria-expanded in sync, closes on
-   Escape, and returns focus to the toggle button on close so
-   keyboard/screen-reader users aren't stranded inside a hidden panel. */
+/* ---------- 4. SIDEBAR TOGGLE (app shell pages) ---------- */
 function initSidebarToggle() {
   const toggleBtns = document.querySelectorAll(".sidebar-toggle-btn");
   const sidebar = document.querySelector(".app-sidebar");
@@ -129,9 +125,6 @@ function markActiveLink(selector) {
 }
 
 /* ---------- 6. UTILITIES ---------- */
-
-// Delays calling `fn` until `wait` ms after the last call — keeps
-// search-as-you-type filters from re-rendering on every keystroke.
 function debounce(fn, wait = 200) {
   let timer;
   return (...args) => {
@@ -142,8 +135,6 @@ function debounce(fn, wait = 200) {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Shows/clears a per-field error message and keeps aria-invalid /
-// aria-describedby correctly wired for screen readers.
 function setFieldError(field, message) {
   if (!field) return;
   let hint = field.parentElement.querySelector(".field-error");
@@ -165,9 +156,6 @@ function setFieldError(field, message) {
   }
 }
 
-// Renders `count` skeleton placeholder cards into a grid while real
-// content is "loading" — used so the UI never pops in instantly once
-// this data starts coming from a real, slower network call in Phase 4.
 function showGridLoading(targetId, count = 6) {
   const el = document.getElementById(targetId);
   if (!el) return;
@@ -184,9 +172,6 @@ function showGridLoading(targetId, count = 6) {
   el.innerHTML = card.repeat(count);
 }
 
-// Wraps a render function with a short simulated-latency skeleton
-// loading state. Swap the setTimeout for a real `await fetch(...)`
-// in Phase 4 and this UX (loading -> content / loading -> error) stays identical.
 function loadWithSkeleton(targetId, renderFn, { count = 6, delay = 400 } = {}) {
   showGridLoading(targetId, count);
   setTimeout(() => {
@@ -221,6 +206,7 @@ function applyUserToSidebar(user) {
     .toUpperCase();
 
   document.querySelectorAll(".sidebar-user .avatar-circle").forEach((el) => (el.textContent = initials));
+  document.querySelectorAll(".app-topbar .avatar-circle").forEach((el) => (el.textContent = initials));
   document.querySelectorAll(".sidebar-user .fw-semibold").forEach((el) => (el.textContent = user.fullName || "User"));
   document.querySelectorAll(".sidebar-user p.small[style]").forEach((el) => {
     if (user.batch) el.textContent = `Batch of ${user.batch}`;
@@ -232,10 +218,7 @@ function logout() {
   window.location.href = "../login.html";
 }
 
-/* ---------- 7. FORM VALIDATION ----------
-   Validates on blur (so people get feedback while filling the form,
-   not just after a failed submit) and again on submit. Every invalid
-   field gets its own inline message wired up via aria-describedby. */
+/* ---------- 7. FORM VALIDATION ---------- */
 function initFormValidation(formId) {
   const form = document.getElementById(formId);
   if (!form) return;
@@ -335,8 +318,6 @@ function initFormValidation(formId) {
 function appendChatBubble(container, text, sender) {
   const bubble = document.createElement("div");
   bubble.className = `chat-bubble ${sender}`;
-  // Convert **bold** markdown to real <strong> tags; text is otherwise
-  // treated as plain text via escaping before the swap, so no other HTML executes.
   const escaped = text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -354,7 +335,6 @@ function initChatbot() {
   const window_ = document.getElementById("chatWindow");
   if (!form || !window_) return;
 
-  // Screen readers need to be told this region updates dynamically.
   window_.setAttribute("aria-live", "polite");
   window_.setAttribute("role", "log");
   input?.setAttribute("aria-label", "Type your message to the AI assistant");
@@ -407,7 +387,7 @@ function initChatbot() {
   });
 }
 
-/* ---------- 9. CARD RENDERERS (used by directory/events/jobs/mentorship/dashboard) ---------- */
+/* ---------- 9. CARD RENDERERS ---------- */
 function renderAlumniCards(target, data) {
   const el = document.getElementById(target);
   if (!el) return;
@@ -433,7 +413,11 @@ function renderAlumniCards(target, data) {
 function renderEventCards(target, data) {
   const el = document.getElementById(target);
   if (!el) return;
-  el.innerHTML = data.map((ev) => `
+  const auth = JSON.parse(localStorage.getItem("alumniAuth") || "null");
+
+  el.innerHTML = data.map((ev) => {
+    const isRegistered = auth && (ev.registeredUsers || []).includes(auth.id);
+    return `
     <div class="col-md-6 col-lg-4 reveal">
       <div class="card-soft p-4 h-100 d-flex flex-column">
         <span class="tag-pill mb-3 align-self-start">${ev.tag}</span>
@@ -441,12 +425,42 @@ function renderEventCards(target, data) {
         <p class="text-soft small mb-1"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>${ev.date} · ${ev.time}</p>
         <p class="text-soft small mb-3"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>${ev.mode}</p>
         <p class="mono small text-blue mb-3">${ev.attendees} attending</p>
-        <button class="btn btn-brand btn-sm mt-auto">Register for ${ev.title}</button>
+        <button class="btn ${isRegistered ? "btn-outline-brand" : "btn-brand"} btn-sm mt-auto register-btn" data-event-id="${ev._id}" ${isRegistered ? "disabled" : ""}>
+          ${isRegistered ? "Registered ✓" : `Register for ${ev.title}`}
+        </button>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
+
+  el.querySelectorAll(".register-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const auth = JSON.parse(localStorage.getItem("alumniAuth") || "null");
+      if (!auth) return;
+      btn.disabled = true;
+      btn.textContent = "Registering...";
+      try {
+        const res = await fetch(`/api/events/${btn.dataset.eventId}/register`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${auth.id}` }
+        });
+        const result = await res.json();
+        if (result.success) {
+          btn.textContent = "Registered ✓";
+          btn.classList.remove("btn-brand");
+          btn.classList.add("btn-outline-brand");
+        } else {
+          btn.disabled = false;
+          btn.textContent = "Try again";
+        }
+      } catch {
+        btn.disabled = false;
+        btn.textContent = "Try again";
+      }
+    });
+  });
+
   initScrollReveal();
 }
-
 function renderJobCards(target, data) {
   const el = document.getElementById(target);
   if (!el) return;
@@ -471,7 +485,11 @@ function renderJobCards(target, data) {
 function renderMentorCards(target, data) {
   const el = document.getElementById(target);
   if (!el) return;
-  el.innerHTML = data.map((m) => `
+  const auth = JSON.parse(localStorage.getItem("alumniAuth") || "null");
+
+  el.innerHTML = data.map((m) => {
+    const isRequested = auth && (m.requestedBy || []).includes(auth.id);
+    return `
     <div class="col-md-6 reveal">
       <div class="card-soft p-4 h-100">
         <div class="d-flex justify-content-between align-items-start mb-3">
@@ -485,13 +503,44 @@ function renderMentorCards(target, data) {
           <span class="match-score">${m.match}% match</span>
         </div>
         <p class="text-soft small mb-3"><i class="bi bi-stars me-1" aria-hidden="true"></i>${m.expertise}</p>
-        <button class="btn btn-brand btn-sm w-100">Request Mentorship from ${m.name}</button>
+        <button class="btn ${isRequested ? "btn-outline-brand" : "btn-brand"} btn-sm w-100 request-btn" data-mentor-id="${m._id}" ${isRequested ? "disabled" : ""}>
+          ${isRequested ? "Requested ✓" : `Request Mentorship from ${m.name}`}
+        </button>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
+
+  el.querySelectorAll(".request-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const auth = JSON.parse(localStorage.getItem("alumniAuth") || "null");
+      if (!auth) return;
+      btn.disabled = true;
+      btn.textContent = "Sending request...";
+      try {
+        const res = await fetch(`/api/mentors/${btn.dataset.mentorId}/request`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${auth.id}` }
+        });
+        const result = await res.json();
+        if (result.success) {
+          btn.textContent = "Requested ✓";
+          btn.classList.remove("btn-brand");
+          btn.classList.add("btn-outline-brand");
+        } else {
+          btn.disabled = false;
+          btn.textContent = "Try again";
+        }
+      } catch {
+        btn.disabled = false;
+        btn.textContent = "Try again";
+      }
+    });
+  });
+
   initScrollReveal();
 }
 
-/* ---------- 10. JOBS PAGE FILTERS (fetches real data from /api/jobs) ---------- */
+/* ---------- 10. JOBS PAGE FILTERS ---------- */
 async function initJobsPage() {
   const searchInput = document.getElementById("searchJobs");
   const typeSelect = document.getElementById("filterType");
@@ -570,7 +619,6 @@ document.addEventListener("DOMContentLoaded", () => {
   initFormValidation("registerForm");
   markActiveLink(".nav-link, .side-link");
 
-  // Only runs on pages inside app/ that have a sidebar
   if (document.querySelector(".app-sidebar")) {
     const user = requireAuth();
     applyUserToSidebar(user);

@@ -87,7 +87,6 @@ app.get('/api/users/:id', async (req, res) => {
     res.status(400).json({ success: false, message: 'Invalid user id' });
   }
 });
-
 app.put('/api/users/:id', async (req, res) => {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.replace('Bearer ', '');
@@ -95,10 +94,10 @@ app.put('/api/users/:id', async (req, res) => {
     return res.status(403).json({ success: false, message: 'Not allowed to edit this profile' });
   }
   try {
-    const { fullName, batch, bio, skills } = req.body;
+    const { fullName, batch, bio, skills, experience, currentRole, currentCompany } = req.body;
     const updated = await User.findByIdAndUpdate(
       req.params.id,
-      { fullName, batch, bio, skills },
+      { fullName, batch, bio, skills, experience, currentRole, currentCompany },
       { new: true, runValidators: true }
     ).select('-password');
     if (!updated) {
@@ -109,7 +108,6 @@ app.put('/api/users/:id', async (req, res) => {
     res.status(400).json({ success: false, message: 'Invalid data' });
   }
 });
-
 // ---------- DATA ROUTES ----------
 
 app.get('/api/alumni', async (req, res) => {
@@ -136,12 +134,64 @@ app.get('/api/events', async (req, res) => {
     res.status(500).json({ success: false, message: 'Failed to fetch events' });
   }
 });
+app.post('/api/events/:id/register', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const userId = authHeader.replace('Bearer ', '');
+  try {
+    const event = await Event.findById(req.params.id);
+    if (!event) return res.status(404).json({ success: false, message: 'Event not found' });
+
+    if (!event.registeredUsers.includes(userId)) {
+      event.registeredUsers.push(userId);
+      event.attendees = event.registeredUsers.length;
+      await event.save();
+    }
+    res.status(200).json({ success: true, registered: true });
+  } catch {
+    res.status(400).json({ success: false, message: 'Could not register' });
+  }
+});
+
+app.get('/api/users/:id/events-attended-count', async (req, res) => {
+  try {
+    const count = await Event.countDocuments({ registeredUsers: req.params.id });
+    res.status(200).json({ success: true, count });
+  } catch {
+    res.status(400).json({ success: false, message: 'Could not fetch count' });
+  }
+});
 app.get('/api/mentors', async (req, res) => {
   try {
     const mentorsList = await Mentor.find({});
     res.status(200).json({ success: true, mentors: mentorsList });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch mentors' });
+  }
+});
+app.post('/api/mentors/:id/request', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const userId = authHeader.replace('Bearer ', '');
+  try {
+    const mentor = await Mentor.findById(req.params.id);
+    if (!mentor) return res.status(404).json({ success: false, message: 'Mentor not found' });
+
+    if (!mentor.requestedBy.includes(userId)) {
+      mentor.requestedBy.push(userId);
+      await mentor.save();
+    }
+    res.status(200).json({ success: true, requested: true });
+  }  catch (err) {
+    console.error('Mentor request error:', err);
+    res.status(400).json({ success: false, message: 'Could not send request' });
+  }
+});
+
+app.get('/api/users/:id/mentorships', async (req, res) => {
+  try {
+    const mentors = await Mentor.find({ requestedBy: req.params.id });
+    res.status(200).json({ success: true, mentors, count: mentors.length });
+  } catch {
+    res.status(400).json({ success: false, message: 'Could not fetch mentorships' });
   }
 });
 

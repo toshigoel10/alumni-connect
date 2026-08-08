@@ -28,10 +28,10 @@
                 <a href="#" class="side-link" onclick="logout(); return false;"><i class="bi bi-box-arrow-right"></i> Logout</a>
             </nav>
             <div class="sidebar-user">
-                <div class="avatar-circle">TG</div>
+                <div class="avatar-circle">?</div>
                 <div>
-                    <p class="mb-0 small fw-semibold text-white">Toshi Goel</p>
-                    <p class="mb-0 small" style="opacity:.7">Batch of 2024</p>
+                    <p class="mb-0 small fw-semibold text-white">Loading...</p>
+                    <p class="mb-0 small" style="opacity:.7"></p>
                 </div>
             </div>
         </aside>
@@ -45,7 +45,7 @@
                 </div>
                 <div class="d-flex align-items-center gap-3">
                     <i class="bi bi-bell fs-5 text-soft" aria-hidden="true"></i>
-                    <div class="avatar-circle" style="width:38px;height:38px;font-size:.8rem;">TG</div>
+                    <div class="avatar-circle" style="width:38px;height:38px;font-size:.8rem;">?</div>
                 </div>
             </header>
 
@@ -54,48 +54,68 @@
                     <!-- Left: summary card -->
                     <div class="col-lg-4">
                         <div class="card-soft p-4 text-center">
-                           <div class="avatar-circle lg mx-auto mb-3" id="profileAvatar">TG</div>
-<h5 class="mb-1" id="profileName">Toshi Goel</h5>
-<p class="text-soft mb-1" id="profileBatch">Batch of 2024</p>
-<p class="text-soft small mb-3">Software Engineer at Tech Corp</p>
+                            <div class="avatar-circle lg mx-auto mb-3" id="profileAvatar">?</div>
+                            <h5 class="mb-1" id="profileName">Loading...</h5>
+                            <p class="text-soft mb-1" id="profileBatch"></p>
+                            <p class="text-soft small mb-3" id="profileRoleLine">No role added yet</p>
                             <div class="d-flex align-items-center gap-2 mb-3">
-                                <div class="progress-brand flex-grow-1"><div class="bar" style="width:70%;"></div></div>
-                                <span class="mono small text-blue">70%</span>
+                                <div class="progress-brand flex-grow-1"><div class="bar" id="profileProgressBar" style="width:0%;"></div></div>
+                                <span class="mono small text-blue" id="profileProgressLabel">0%</span>
                             </div>
                             <button class="btn btn-brand w-100" id="saveProfileBtn">Save Changes</button>
-<p class="small mt-2 mb-0" id="saveStatus"></p>
+                            <p class="small mt-2 mb-0" id="saveStatus"></p>
                         </div>
                     </div>
 
                     <!-- Right: editable details -->
                     <div class="col-lg-8">
                         <div class="card-soft p-4 mb-4">
+                            <h6 class="mb-3">Current Role</h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small text-soft">Job Title</label>
+                                    <input type="text" class="form-control form-control-brand" id="currentRoleInput" placeholder="e.g. Software Engineer">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small text-soft">Company</label>
+                                    <input type="text" class="form-control form-control-brand" id="currentCompanyInput" placeholder="e.g. Tech Corp">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-soft p-4 mb-4">
                             <h6 class="mb-3">About</h6>
-                           <textarea class="form-control form-control-brand" rows="3" id="aboutTextarea" placeholder="Tell other alumni a bit about yourself..."></textarea>
+                            <textarea class="form-control form-control-brand" rows="3" id="aboutTextarea" placeholder="Tell other alumni a bit about yourself..."></textarea>
                         </div>
 
                         <div class="card-soft p-4 mb-4">
                             <h6 class="mb-3">Experience</h6>
-                            <div class="d-flex align-items-center gap-3 mb-3">
-                                <div class="icon-tile"><i class="bi bi-briefcase"></i></div>
-                                <div>
-                                    <p class="mb-0 fw-semibold small">Software Engineer</p>
-                                    <p class="mb-0 text-soft small">Tech Corp · 2024 - Present</p>
+                            <div class="mb-3" id="experienceContainer"></div>
+                            <div class="row g-2 align-items-end" style="max-width:600px;">
+                                <div class="col-md-4">
+                                    <label class="form-label small text-soft">Title</label>
+                                    <input type="text" class="form-control form-control-brand" id="expTitleInput" placeholder="e.g. Software Engineer">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small text-soft">Company</label>
+                                    <input type="text" class="form-control form-control-brand" id="expCompanyInput" placeholder="e.g. Tech Corp">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small text-soft">Duration</label>
+                                    <input type="text" class="form-control form-control-brand" id="expDurationInput" placeholder="e.g. 2024 - Present">
+                                </div>
+                                <div class="col-md-2">
+                                    <button class="btn btn-outline-brand w-100" id="addExpBtn"><i class="bi bi-plus-lg me-1"></i>Add</button>
                                 </div>
                             </div>
-                            <button class="btn btn-outline-brand btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Experience</button>
                         </div>
 
                         <div class="card-soft p-4">
                             <h6 class="mb-3">Skills & Interests</h6>
                             <div class="mb-3" id="skillsContainer"></div>
-<div class="input-group" style="max-width:320px;">
-    <input type="text" class="form-control form-control-brand" id="newSkillInput" placeholder="Add a skill">
-    <button class="btn btn-outline-brand" id="addSkillBtn"><i class="bi bi-plus-lg"></i></button>
-</div>
                             <div class="input-group" style="max-width:320px;">
-                                <input type="text" class="form-control form-control-brand" placeholder="Add a skill">
-                                <button class="btn btn-outline-brand"><i class="bi bi-plus-lg"></i></button>
+                                <input type="text" class="form-control form-control-brand" id="newSkillInput" placeholder="Add a skill">
+                                <button class="btn btn-outline-brand" id="addSkillBtn"><i class="bi bi-plus-lg"></i></button>
                             </div>
                         </div>
                     </div>
@@ -109,6 +129,7 @@
     <script src="../assets/js/script.js"></script>
     <script>
     let currentSkills = [];
+    let currentExperience = [];
 
     function renderSkills() {
         const container = document.getElementById("skillsContainer");
@@ -116,14 +137,64 @@
             <span class="tag-pill me-2 mb-2 d-inline-block">
                 ${skill}
                 <button type="button" class="btn-close btn-close-white ms-1" style="font-size:.6rem;" data-index="${i}" aria-label="Remove ${skill}"></button>
-            </span>`).join("");
+            </span>`).join("") || `<p class="text-soft small mb-0">No skills added yet.</p>`;
 
         container.querySelectorAll(".btn-close").forEach(btn => {
             btn.addEventListener("click", () => {
                 currentSkills.splice(Number(btn.dataset.index), 1);
                 renderSkills();
+                updateProgress();
             });
         });
+    }
+
+    function renderExperience() {
+        const container = document.getElementById("experienceContainer");
+        container.innerHTML = currentExperience.map((exp, i) => `
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="icon-tile"><i class="bi bi-briefcase"></i></div>
+                <div class="flex-grow-1">
+                    <p class="mb-0 fw-semibold small">${exp.title}</p>
+                    <p class="mb-0 text-soft small">${exp.company} · ${exp.duration}</p>
+                </div>
+                <button type="button" class="btn btn-outline-brand btn-sm" data-index="${i}" aria-label="Remove experience"><i class="bi bi-trash"></i></button>
+            </div>`).join("") || `<p class="text-soft small mb-0">No experience added yet.</p>`;
+
+        container.querySelectorAll("button[data-index]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                currentExperience.splice(Number(btn.dataset.index), 1);
+                renderExperience();
+                updateProgress();
+            });
+        });
+    }
+
+    function updateProgress() {
+        const fullName = document.getElementById("profileName").dataset.value || "";
+        const batch = document.getElementById("profileBatch").dataset.value || "";
+        const bio = document.getElementById("aboutTextarea").value.trim();
+        const currentRole = document.getElementById("currentRoleInput").value.trim();
+        const currentCompany = document.getElementById("currentCompanyInput").value.trim();
+
+        const fields = [
+            !!fullName,
+            !!batch,
+            !!bio,
+            currentSkills.length > 0,
+            !!currentRole,
+            !!currentCompany,
+            currentExperience.length > 0
+        ];
+        const filled = fields.filter(Boolean).length;
+        const pct = Math.round((filled / fields.length) * 100);
+
+        document.getElementById("profileProgressBar").style.width = `${pct}%`;
+        document.getElementById("profileProgressLabel").textContent = `${pct}%`;
+
+        const roleLine = document.getElementById("profileRoleLine");
+        roleLine.textContent = (currentRole && currentCompany)
+            ? `${currentRole} at ${currentCompany}`
+            : "No role added yet";
     }
 
     async function loadProfile() {
@@ -138,14 +209,26 @@
             if (!data.success) return;
 
             const user = data.user;
-            document.getElementById("profileName").textContent = user.fullName || "";
-            document.getElementById("profileBatch").textContent = user.batch ? `Batch of ${user.batch}` : "";
+            const nameEl = document.getElementById("profileName");
+            nameEl.textContent = user.fullName || "";
+            nameEl.dataset.value = user.fullName || "";
+
+            const batchEl = document.getElementById("profileBatch");
+            batchEl.textContent = user.batch ? `Batch of ${user.batch}` : "";
+            batchEl.dataset.value = user.batch || "";
+
             document.getElementById("aboutTextarea").value = user.bio || "";
+            document.getElementById("currentRoleInput").value = user.currentRole || "";
+            document.getElementById("currentCompanyInput").value = user.currentCompany || "";
             currentSkills = user.skills || [];
+            currentExperience = user.experience || [];
             renderSkills();
+            renderExperience();
 
             const initials = (user.fullName || "").split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
             document.getElementById("profileAvatar").textContent = initials || "?";
+
+            updateProgress();
         } catch (err) {
             document.getElementById("saveStatus").textContent = "Couldn't load profile.";
         }
@@ -166,14 +249,18 @@
                     Authorization: `Bearer ${auth.id}`
                 },
                 body: JSON.stringify({
-                    fullName: document.getElementById("profileName").textContent,
+                    fullName: document.getElementById("profileName").dataset.value,
                     batch: auth.batch,
                     bio: document.getElementById("aboutTextarea").value,
-                    skills: currentSkills
+                    skills: currentSkills,
+                    currentRole: document.getElementById("currentRoleInput").value.trim(),
+                    currentCompany: document.getElementById("currentCompanyInput").value.trim(),
+                    experience: currentExperience
                 })
             });
             const data = await res.json();
             statusEl.textContent = data.success ? "Saved!" : "Couldn't save changes.";
+            if (data.success) updateProgress();
             setTimeout(() => { statusEl.textContent = ""; }, 2000);
         } catch (err) {
             statusEl.textContent = "Couldn't save changes.";
@@ -190,6 +277,7 @@
                 currentSkills.push(val);
                 renderSkills();
                 input.value = "";
+                updateProgress();
             }
         });
 
@@ -200,9 +288,26 @@
             }
         });
 
+        document.getElementById("addExpBtn").addEventListener("click", () => {
+            const title = document.getElementById("expTitleInput").value.trim();
+            const company = document.getElementById("expCompanyInput").value.trim();
+            const duration = document.getElementById("expDurationInput").value.trim();
+            if (title && company) {
+                currentExperience.push({ title, company, duration });
+                renderExperience();
+                document.getElementById("expTitleInput").value = "";
+                document.getElementById("expCompanyInput").value = "";
+                document.getElementById("expDurationInput").value = "";
+                updateProgress();
+            }
+        });
+
+        document.getElementById("aboutTextarea").addEventListener("input", updateProgress);
+        document.getElementById("currentRoleInput").addEventListener("input", updateProgress);
+        document.getElementById("currentCompanyInput").addEventListener("input", updateProgress);
+
         document.getElementById("saveProfileBtn").addEventListener("click", saveProfile);
     });
 </script>
-</body>
 </body>
 </html>

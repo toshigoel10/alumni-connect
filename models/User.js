@@ -7,7 +7,14 @@ const userSchema = new mongoose.Schema({
   batch: { type: String, default: '' },
   alumniId: { type: mongoose.Schema.Types.ObjectId, ref: 'Alumni', default: null },
   bio: { type: String, default: '' },
-  skills: { type: [String], default: [] }
+  skills: { type: [String], default: [] },
+  experience: [{
+    title: { type: String, default: '' },
+    company: { type: String, default: '' },
+    duration: { type: String, default: '' }
+  }],
+  currentRole: { type: String, default: '' },
+  currentCompany: { type: String, default: '' }
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);

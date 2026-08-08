@@ -97,23 +97,9 @@
                     <div class="col-lg-4">
                         <div class="card-soft p-4 h-100">
                             <h6 class="mb-3">Your Mentorships</h6>
-                            <div class="d-flex align-items-center gap-3 mb-3">
-                                <div class="avatar-circle">RS</div>
-                                <div class="flex-grow-1">
-                                    <p class="mb-0 fw-semibold small">Ritika Sharma</p>
-                                    <p class="mb-0 text-soft small">Your mentor · AI & Product</p>
-                                </div>
+                            <div id="yourMentorshipsBox">
+                                <p class="text-soft small mb-0">Loading...</p>
                             </div>
-                            <button class="btn btn-outline-brand btn-sm w-100 mb-3">Message</button>
-                            <hr>
-                            <div class="d-flex align-items-center gap-3 mb-3">
-                                <div class="avatar-circle">AC</div>
-                                <div class="flex-grow-1">
-                                    <p class="mb-0 fw-semibold small">Alex Chen</p>
-                                    <p class="mb-0 text-soft small">Your mentee · Career growth</p>
-                                </div>
-                            </div>
-                            <button class="btn btn-outline-brand btn-sm w-100">Message</button>
                         </div>
                     </div>
                 </div>
@@ -147,6 +133,28 @@
                     <p class="text-soft mb-0">Please check your connection and try again.</p>
                 </div>
             </div>`;
+    }
+
+    const auth = JSON.parse(localStorage.getItem("alumniAuth") || "null");
+    const box = document.getElementById("yourMentorshipsBox");
+    if (auth && box) {
+        try {
+            const myRes = await fetch(`/api/users/${auth.id}/mentorships`);
+            const myData = await myRes.json();
+            const mentors = myData.mentors || [];
+            box.innerHTML = mentors.length
+                ? mentors.map(m => `
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="avatar-circle">${m.initials}</div>
+                        <div class="flex-grow-1">
+                            <p class="mb-0 fw-semibold small">${m.name}</p>
+                            <p class="mb-0 text-soft small">Requested · ${m.expertise}</p>
+                        </div>
+                    </div>`).join("")
+                : `<p class="text-soft small mb-0">You haven't requested a mentor yet. Browse recommendations below.</p>`;
+        } catch {
+            box.innerHTML = `<p class="text-soft small mb-0">Couldn't load your mentorships.</p>`;
+        }
     }
 });
     </script>

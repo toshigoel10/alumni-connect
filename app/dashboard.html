@@ -29,10 +29,10 @@
                 <a href="#" class="side-link" onclick="logout(); return false;"><i class="bi bi-box-arrow-right"></i> Logout</a>
             </nav>
             <div class="sidebar-user">
-                <div class="avatar-circle">TG</div>
+                <div class="avatar-circle">?</div>
                 <div>
-                    <p class="mb-0 small fw-semibold text-white">Toshi Goel</p>
-                    <p class="mb-0 small" style="opacity:.7">Batch of 2024</p>
+                    <p class="mb-0 small fw-semibold text-white">Loading...</p>
+                    <p class="mb-0 small" style="opacity:.7"></p>
                 </div>
             </div>
         </aside>
@@ -47,20 +47,20 @@
                 </div>
                 <div class="d-flex align-items-center gap-3">
                     <i class="bi bi-bell fs-5 text-soft" aria-hidden="true"></i>
-                    <div class="avatar-circle" style="width:38px;height:38px;font-size:.8rem;">TG</div>
+                    <div class="avatar-circle" style="width:38px;height:38px;font-size:.8rem;">?</div>
                 </div>
             </header>
 
             <div class="app-content" id="main-content" tabindex="-1">
                 <!-- Profile summary -->
                 <div class="card-soft p-4 mb-4 d-flex flex-column flex-md-row align-items-md-center gap-4">
-                    <div class="avatar-circle lg">TG</div>
+                    <div class="avatar-circle lg">?</div>
                     <div class="flex-grow-1">
-                        <h4 class="mb-1">Welcome back, Toshi 👋</h4>
-                        <p class="text-soft mb-2">Software Engineer · Batch of 2024 · Delhi</p>
+                        <h4 class="mb-1">Welcome back 👋</h4>
+                        <p class="text-soft mb-2">Batch of —</p>
                         <div class="d-flex align-items-center gap-2">
-                            <div class="progress-brand flex-grow-1" style="max-width:220px;"><div class="bar" style="width:70%;"></div></div>
-                            <span class="mono small text-blue">70% profile complete</span>
+                            <div class="progress-brand flex-grow-1" style="max-width:220px;"><div class="bar" style="width:0%;"></div></div>
+                            <span class="mono small text-blue">Profile complete</span>
                         </div>
                     </div>
                     <a href="profile.html" class="btn btn-outline-brand">Edit Profile</a>
@@ -69,16 +69,16 @@
                 <!-- Stats -->
                 <div class="row g-4 mb-4">
                     <div class="col-6 col-lg-3 reveal">
-                        <div class="card-soft p-4 stat-block"><div class="num">256</div><div class="label">Connections</div></div>
+                        <div class="card-soft p-4 stat-block"><div class="num">0</div><div class="label">Connections</div></div>
                     </div>
                     <div class="col-6 col-lg-3 reveal">
-                        <div class="card-soft p-4 stat-block"><div class="num">12</div><div class="label">Events Attended</div></div>
+                        <div class="card-soft p-4 stat-block"><div class="num" id="statEventsAttended">0</div><div class="label">Events Attended</div></div>
                     </div>
                     <div class="col-6 col-lg-3 reveal">
-                        <div class="card-soft p-4 stat-block"><div class="num">3</div><div class="label">Mentorships</div></div>
+                        <div class="card-soft p-4 stat-block"><div class="num" id="statMentorships">0</div><div class="label">Mentorships</div></div>
                     </div>
                     <div class="col-6 col-lg-3 reveal">
-                        <div class="card-soft p-4 stat-block"><div class="num">8</div><div class="label">Job Matches</div></div>
+                        <div class="card-soft p-4 stat-block"><div class="num">0</div><div class="label">Job Matches</div></div>
                     </div>
                 </div>
 
@@ -129,89 +129,132 @@
     <script src="../assets/js/data.js"></script>
     <script src="../assets/js/script.js"></script>
     <script>
-        // Render dashboard widgets from the same SAMPLE_DATA used across the app
-        function rowSkeleton(rows = 2) {
-            return `<div class="skeleton-line w-100 mb-3" style="height:40px;"></div>`.repeat(rows);
-        }
-
-        document.addEventListener("DOMContentLoaded", () => {
-            ["dashEvents", "dashJobs", "dashMentors", "dashAnnouncements"].forEach(id => {
-                const box = document.getElementById(id);
-                if (box) { box.setAttribute("aria-busy", "true"); box.innerHTML = rowSkeleton(); }
-            });
-
-            renderDashboardWidgets();
-        });
-
-        function renderDashboardWidgets() {
-            async function renderDashboardWidgets() {
-    const eventsBox = document.getElementById("dashEvents");
-    const jobsBox = document.getElementById("dashJobs");
-    const mentorsBox = document.getElementById("dashMentors");
-    const announceBox = document.getElementById("dashAnnouncements");
-
-    try {
-        const [eventsRes, jobsRes, mentorsRes, announceRes] = await Promise.all([
-            fetch("/api/events"),
-            fetch("/api/jobs"),
-            fetch("/api/mentors"),
-            fetch("/api/announcements")
-        ]);
-        const eventsData = await eventsRes.json();
-        const jobsData = await jobsRes.json();
-        const mentorsData = await mentorsRes.json();
-        const announceData = await announceRes.json();
-
-        eventsBox.innerHTML = (eventsData.events || []).slice(0, 3).map(ev => `
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="icon-tile"><i class="bi bi-calendar3"></i></div>
-                <div>
-                    <p class="mb-0 fw-semibold small">${ev.title}</p>
-                    <p class="mb-0 text-soft small">${ev.date} · ${ev.mode}</p>
-                </div>
-            </div>`).join("");
-
-        jobsBox.innerHTML = (jobsData.jobs || []).slice(0, 3).map(j => `
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="icon-tile"><i class="bi bi-briefcase"></i></div>
-                <div>
-                    <p class="mb-0 fw-semibold small">${j.title} · ${j.company}</p>
-                    <p class="mb-0 text-soft small">${j.location} · ${j.type}</p>
-                </div>
-            </div>`).join("");
-
-        mentorsBox.innerHTML = (mentorsData.mentors || []).slice(0, 2).map(m => `
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="avatar-circle">${m.initials}</div>
-                    <div>
-                        <p class="mb-0 fw-semibold small">${m.name}</p>
-                        <p class="mb-0 text-soft small">${m.role}</p>
-                    </div>
-                </div>
-                <span class="match-score">${m.match}%</span>
-            </div>`).join("");
-
-        announceBox.innerHTML = (announceData.announcements || []).map(a => `
-            <div class="d-flex align-items-start gap-3 mb-3">
-                <i class="bi bi-megaphone text-blue mt-1"></i>
-                <div>
-                    <p class="mb-0 fw-semibold small">${a.title}</p>
-                    <p class="mb-0 text-soft small">${a.date}</p>
-                </div>
-            </div>`).join("");
-    } catch (err) {
-        [eventsBox, jobsBox, mentorsBox, announceBox].forEach(box => {
-            box.innerHTML = `<p class="text-soft small mb-0">Couldn't load data.</p>`;
-        });
+    // Render dashboard widgets from real API data, and personalize with the logged-in user
+    function rowSkeleton(rows = 2) {
+        return `<div class="skeleton-line w-100 mb-3" style="height:40px;"></div>`.repeat(rows);
     }
 
-    ["dashEvents", "dashJobs", "dashMentors", "dashAnnouncements"].forEach(id => {
-        document.getElementById(id)?.setAttribute("aria-busy", "false");
-    });
-}
+    function applyUserToDashboard(user) {
+        if (!user) return;
+        const initials = (user.fullName || "?")
+            .split(" ")
+            .map((w) => w[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase();
+
+        document.querySelectorAll(".sidebar-user .avatar-circle").forEach(el => el.textContent = initials);
+        document.querySelectorAll(".sidebar-user .fw-semibold").forEach(el => el.textContent = user.fullName || "User");
+        document.querySelectorAll(".app-topbar .avatar-circle").forEach(el => el.textContent = initials);
+
+        const welcomeHeading = document.querySelector(".app-content h4");
+        if (welcomeHeading) welcomeHeading.textContent = `Welcome back, ${user.fullName || "there"} 👋`;
+
+        const profileAvatar = document.querySelector(".app-content .avatar-circle.lg");
+        if (profileAvatar) profileAvatar.textContent = initials;
+
+        const batchLine = document.querySelector(".app-content .text-soft.mb-2");
+        if (batchLine) {
+            batchLine.textContent = user.batch ? `Batch of ${user.batch}` : "";
         }
-           
-    </script>
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        ["dashEvents", "dashJobs", "dashMentors", "dashAnnouncements"].forEach(id => {
+            const box = document.getElementById(id);
+            if (box) { box.setAttribute("aria-busy", "true"); box.innerHTML = rowSkeleton(); }
+        });
+
+        renderDashboardWidgets();
+    });
+
+    async function renderDashboardWidgets() {
+        const eventsBox = document.getElementById("dashEvents");
+        const jobsBox = document.getElementById("dashJobs");
+        const mentorsBox = document.getElementById("dashMentors");
+        const announceBox = document.getElementById("dashAnnouncements");
+
+        try {
+            const [eventsRes, jobsRes, mentorsRes, announceRes] = await Promise.all([
+                fetch("/api/events"),
+                fetch("/api/jobs"),
+                fetch("/api/mentors"),
+                fetch("/api/announcements")
+            ]);
+            const eventsData = await eventsRes.json();
+            const jobsData = await jobsRes.json();
+            const mentorsData = await mentorsRes.json();
+            const announceData = await announceRes.json();
+
+            eventsBox.innerHTML = (eventsData.events || []).slice(0, 3).map(ev => `
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="icon-tile"><i class="bi bi-calendar3"></i></div>
+                    <div>
+                        <p class="mb-0 fw-semibold small">${ev.title}</p>
+                        <p class="mb-0 text-soft small">${ev.date} · ${ev.mode}</p>
+                    </div>
+                </div>`).join("");
+
+            jobsBox.innerHTML = (jobsData.jobs || []).slice(0, 3).map(j => `
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="icon-tile"><i class="bi bi-briefcase"></i></div>
+                    <div>
+                        <p class="mb-0 fw-semibold small">${j.title} · ${j.company}</p>
+                        <p class="mb-0 text-soft small">${j.location} · ${j.type}</p>
+                    </div>
+                </div>`).join("");
+
+            mentorsBox.innerHTML = (mentorsData.mentors || []).slice(0, 2).map(m => `
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="avatar-circle">${m.initials}</div>
+                        <div>
+                            <p class="mb-0 fw-semibold small">${m.name}</p>
+                            <p class="mb-0 text-soft small">${m.role}</p>
+                        </div>
+                    </div>
+                    <span class="match-score">${m.match}%</span>
+                </div>`).join("");
+
+            announceBox.innerHTML = (announceData.announcements || []).map(a => `
+                <div class="d-flex align-items-start gap-3 mb-3">
+                    <i class="bi bi-megaphone text-blue mt-1"></i>
+                    <div>
+                        <p class="mb-0 fw-semibold small">${a.title}</p>
+                        <p class="mb-0 text-soft small">${a.date}</p>
+                    </div>
+                </div>`).join("");
+        } catch (err) {
+            [eventsBox, jobsBox, mentorsBox, announceBox].forEach(box => {
+                box.innerHTML = `<p class="text-soft small mb-0">Couldn't load data.</p>`;
+            });
+        }
+
+        ["dashEvents", "dashJobs", "dashMentors", "dashAnnouncements"].forEach(id => {
+            document.getElementById(id)?.setAttribute("aria-busy", "false");
+        });
+
+        const user = requireAuth();
+        applyUserToDashboard(user);
+
+        if (user) {
+            try {
+                const countRes = await fetch(`/api/users/${user.id}/events-attended-count`);
+                const countData = await countRes.json();
+                if (countData.success) {
+                    document.getElementById("statEventsAttended").textContent = countData.count;
+                }
+            } catch {}
+
+            try {
+                const mentorRes = await fetch(`/api/users/${user.id}/mentorships`);
+                const mentorData = await mentorRes.json();
+                if (mentorData.success) {
+                    document.getElementById("statMentorships").textContent = mentorData.count;
+                }
+            } catch {}
+        }
+    }
+</script>
 </body>
 </html>
